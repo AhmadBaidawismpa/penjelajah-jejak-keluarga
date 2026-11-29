@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Penjelajah Jejak Keluarga \u0026 Nusantara — IPS Kelas 7",
+  "description": "Media pembelajaran interaktif berbasis STEM dan Lab Maya IPS Kelas 7 SMP Al Falah Karangharjo tentang Keluarga Awal Kehidupan, Interaksi Antarwilayah, Sosialisasi, dan Literasi Finansial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
