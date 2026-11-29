@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { X, Download, BookCheck, FileCode2 } from 'lucide-react';
+import { X, Download, BookCheck, FileCode2, Users, BookOpen } from 'lucide-react';
 import { LESSON_CONFIG } from '../config/lessonConfig';
+import { TeacherRecapTab } from './TeacherRecapTab';
 
 interface TeacherGuideModalProps {
   isOpen: boolean;
@@ -8,6 +9,7 @@ interface TeacherGuideModalProps {
 }
 
 export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({ isOpen, onClose }) => {
+  const [activeTab, setActiveTab] = useState<'guide' | 'recap'>('guide');
   const [downloading, setDownloading] = useState(false);
   const [downloadStatus, setDownloadStatus] = useState<string>('');
 
@@ -79,8 +81,44 @@ export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({ isOpen, on
           </button>
         </div>
 
-        {/* Unduh Versi HTML Mandiri Offline */}
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2.5">
+        {/* Tab Switcher: Panduan vs Rekap Siswa (Firebase) */}
+        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'guide'}
+            onClick={() => setActiveTab('guide')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold min-h-[40px] transition-colors ${
+              activeTab === 'guide'
+                ? 'bg-emerald-700 text-white'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>Panduan Guru</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'recap'}
+            onClick={() => setActiveTab('recap')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold min-h-[40px] transition-colors ${
+              activeTab === 'recap'
+                ? 'bg-emerald-700 text-white'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+            <span>Rekap Siswa (Firebase)</span>
+          </button>
+        </div>
+
+        {activeTab === 'recap' ? (
+          <TeacherRecapTab />
+        ) : (
+          <>
+            {/* Unduh Versi HTML Mandiri Offline */}
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <h3 className="text-sm font-bold text-emerald-950 flex items-center gap-1.5">
@@ -140,35 +178,37 @@ export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({ isOpen, on
             </div>
           </section>
 
-          <section className="space-y-2">
-            <h3 className="font-display font-bold text-slate-900 text-base">
-              3. Panduan Singkat Mengedit &amp; Membagikan
-            </h3>
-            <ol className="list-decimal pl-5 space-y-1">
-              <li>
-                Buka file <code>src/config/lessonConfig.ts</code> (atau bagian <code>KONFIGURASI</code> pada file HTML mandiri) untuk mengubah nama sekolah, desa lokal, tarif simulasi, atau soal evaluasi.
-              </li>
-              <li>
-                Siswa mengerjakan secara berurutan dari Tahap 0 hingga Tahap 8. Semua jawaban tersimpan otomatis di peramban HP/laptop siswa (<code>localStorage</code>).
-              </li>
-              <li>
-                Di Tahap 8, siswa mengunduh file PDF bernama <code>LKPD_KeluargaAwalKehidupan_[NamaSiswa].pdf</code> dan mengirimkannya kepada guru.
-              </li>
-            </ol>
-          </section>
+            <section className="space-y-2">
+              <h3 className="font-display font-bold text-slate-900 text-base">
+                3. Panduan Singkat Mengedit &amp; Membagikan
+              </h3>
+              <ol className="list-decimal pl-5 space-y-1">
+                <li>
+                  Buka file <code>src/config/lessonConfig.ts</code> (atau bagian <code>KONFIGURASI</code> pada file HTML mandiri) untuk mengubah nama sekolah, desa lokal, tarif simulasi, atau soal evaluasi.
+                </li>
+                <li>
+                  Siswa mengerjakan secara berurutan dari Tahap 0 hingga Tahap 8. Semua jawaban tersimpan otomatis di peramban (<code>localStorage</code>) dan terekam ke database Firebase (<code>Anonymous Auth</code>).
+                </li>
+                <li>
+                  Guru dapat memantau progres &amp; mengunduh rekap CSV langsung dari tab <strong>Rekap Siswa (Firebase)</strong> di atas, sementara siswa juga dapat mengunduh PDF di Tahap 8.
+                </li>
+              </ol>
+            </section>
 
-          <section className="space-y-2 border-t border-slate-200 pt-4">
-            <h3 className="font-display font-bold text-slate-900 text-base flex items-center gap-1.5">
-              <BookCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-              Fakta Sains &amp; Sumber Rujukan
-            </h3>
-            <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700">
-              {LESSON_CONFIG.sumberRujukan.map((ref, idx) => (
-                <li key={idx}>{ref}</li>
-              ))}
-            </ul>
-          </section>
-        </div>
+            <section className="space-y-2 border-t border-slate-200 pt-4">
+              <h3 className="font-display font-bold text-slate-900 text-base flex items-center gap-1.5">
+                <BookCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                Fakta Sains &amp; Sumber Rujukan
+              </h3>
+              <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700">
+                {LESSON_CONFIG.sumberRujukan.map((ref, idx) => (
+                  <li key={idx}>{ref}</li>
+                ))}
+              </ul>
+            </section>
+          </div>
+          </>
+        )}
       </div>
     </div>
   );

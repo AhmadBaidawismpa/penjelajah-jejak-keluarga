@@ -1,0 +1,206 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'abay200391@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function submissionFields() {
+      return [
+        'id',
+        'ownerUid',
+        'nama',
+        'kelas',
+        'absen',
+        'sekolah',
+        'tanggal',
+        'currentStep',
+        'maxUnlockedStep',
+        'status',
+        'points',
+        'earnedBadges',
+        'misi1Pertanyaan',
+        'misi1DugaanAwal',
+        'misi2TabsVisited',
+        'misi2Matching',
+        'misi2MatchingChecked',
+        'misi3VariabelBebas',
+        'misi3VariabelTerikat',
+        'misi3VariabelKontrol',
+        'misi3Catatan',
+        'labTrials',
+        'misi4Interpretasi',
+        'misi5StrategiUtama',
+        'misi5Rancangan',
+        'misi5AlasanData',
+        'misi5Prediksi',
+        'misi6KesimpulanHipotesis',
+        'misi6SilsilahKeluarga',
+        'misi6RefleksiKeuangan',
+        'misi7Answers',
+        'misi7Submitted',
+        'quizScore',
+        'quizCorrectCount',
+        'quizTotal',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function updatableSubmissionFields() {
+      return [
+        'nama',
+        'kelas',
+        'absen',
+        'sekolah',
+        'tanggal',
+        'currentStep',
+        'maxUnlockedStep',
+        'status',
+        'points',
+        'earnedBadges',
+        'misi1Pertanyaan',
+        'misi1DugaanAwal',
+        'misi2TabsVisited',
+        'misi2Matching',
+        'misi2MatchingChecked',
+        'misi3VariabelBebas',
+        'misi3VariabelTerikat',
+        'misi3VariabelKontrol',
+        'misi3Catatan',
+        'labTrials',
+        'misi4Interpretasi',
+        'misi5StrategiUtama',
+        'misi5Rancangan',
+        'misi5AlasanData',
+        'misi5Prediksi',
+        'misi6KesimpulanHipotesis',
+        'misi6SilsilahKeluarga',
+        'misi6RefleksiKeuangan',
+        'misi7Answers',
+        'misi7Submitted',
+        'quizScore',
+        'quizCorrectCount',
+        'quizTotal',
+        'updatedAt'
+      ];
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll(submissionFields())
+        && data.keys().hasOnly(submissionFields())
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 100
+        && data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 20
+        && data.absen is string && data.absen.size() >= 1 && data.absen.size() <= 10
+        && data.sekolah is string && data.sekolah.size() >= 1 && data.sekolah.size() <= 150
+        && data.tanggal is string && data.tanggal.size() >= 1 && data.tanggal.size() <= 40
+        && data.currentStep is int && data.currentStep >= 0 && data.currentStep <= 8
+        && data.maxUnlockedStep is int && data.maxUnlockedStep >= 0 && data.maxUnlockedStep <= 8
+        && data.status in ['aktif', 'selesai']
+        && data.points is int && data.points >= 0 && data.points <= 2000
+        && data.earnedBadges is list && data.earnedBadges.size() <= 10
+        && (data.earnedBadges.size() == 0 || (data.earnedBadges[0] is string && data.earnedBadges[0].size() <= 50))
+        && data.misi1Pertanyaan is string && data.misi1Pertanyaan.size() <= 1500
+        && data.misi1DugaanAwal is string && data.misi1DugaanAwal.size() <= 1500
+        && data.misi2TabsVisited is list && data.misi2TabsVisited.size() <= 10
+        && (data.misi2TabsVisited.size() == 0 || (data.misi2TabsVisited[0] is string && data.misi2TabsVisited[0].size() <= 40))
+        && data.misi2Matching is map && data.misi2Matching.size() <= 10
+        && data.misi2MatchingChecked is bool
+        && data.misi3VariabelBebas is string && data.misi3VariabelBebas.size() <= 500
+        && data.misi3VariabelTerikat is string && data.misi3VariabelTerikat.size() <= 500
+        && data.misi3VariabelKontrol is string && data.misi3VariabelKontrol.size() <= 500
+        && data.misi3Catatan is string && data.misi3Catatan.size() <= 1500
+        && data.labTrials is list && data.labTrials.size() <= 20
+        && (data.labTrials.size() == 0 || data.labTrials[0] is map)
+        && data.misi4Interpretasi is string && data.misi4Interpretasi.size() <= 2000
+        && data.misi5StrategiUtama is string && data.misi5StrategiUtama.size() <= 200
+        && data.misi5Rancangan is string && data.misi5Rancangan.size() <= 2000
+        && data.misi5AlasanData is string && data.misi5AlasanData.size() <= 2000
+        && data.misi5Prediksi is string && data.misi5Prediksi.size() <= 2000
+        && data.misi6KesimpulanHipotesis is string && data.misi6KesimpulanHipotesis.size() <= 2000
+        && data.misi6SilsilahKeluarga is string && data.misi6SilsilahKeluarga.size() <= 2000
+        && data.misi6RefleksiKeuangan is string && data.misi6RefleksiKeuangan.size() <= 2000
+        && data.misi7Answers is map && data.misi7Answers.size() <= 10
+        && data.misi7Submitted is bool
+        && data.quizScore is int && data.quizScore >= 0 && data.quizScore <= 100
+        && data.quizCorrectCount is int && data.quizCorrectCount >= 0 && data.quizCorrectCount <= 10
+        && data.quizTotal is int && data.quizTotal >= 1 && data.quizTotal <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isProgressAction() {
+      return existing().ownerUid == request.auth.uid
+        && existing().status != 'selesai'
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (incoming().status == 'aktif' || (incoming().status == 'selesai' && incoming().misi7Submitted == true && incoming().maxUnlockedStep >= 7));
+    }
+
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && incoming().id == submissionId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'aktif'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && (
+          (isAdmin() && incoming().id == existing().id && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time) ||
+          (isProgressAction() && incoming().diff(existing()).affectedKeys().hasOnly(updatableSubmissionFields()))
+        );
+
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && (request.auth.uid == adminId || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow write: if false;
+    }
+  }
+}

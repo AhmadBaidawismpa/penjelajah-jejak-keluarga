@@ -1,0 +1,264 @@
+{
+  "entities": {
+    "StudentSubmission": {
+      "title": "StudentSubmission",
+      "description": "Rekaman akses, progres belajar, percobaan Lab Maya, jawaban esai, dan skor evaluasi siswa pada LKPD IPS Kelas 7.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "ID unik dokumen sesi pengerjaan siswa."
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID Firebase Auth siswa (Anonymous Auth)."
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nama lengkap siswa."
+        },
+        "kelas": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Kelas siswa (mis. 7A, 7B, 7C, 7D)."
+        },
+        "absen": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "description": "Nomor absen siswa."
+        },
+        "sekolah": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Nama sekolah siswa."
+        },
+        "tanggal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Tanggal pengerjaan terformat."
+        },
+        "currentStep": {
+          "type": "integer",
+          "description": "Tahap aktif saat ini (0 sampai 8)."
+        },
+        "maxUnlockedStep": {
+          "type": "integer",
+          "description": "Tahap tertinggi yang telah dibuka siswa (0 sampai 8)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["aktif", "selesai"],
+          "description": "Status pengerjaan tugas siswa."
+        },
+        "points": {
+          "type": "integer",
+          "description": "Total poin gamifikasi siswa."
+        },
+        "earnedBadges": {
+          "type": "array",
+          "description": "Daftar ID lencana yang diraih siswa (maksimal 10)."
+        },
+        "misi1Pertanyaan": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Pertanyaan penyelidikan Misi 1."
+        },
+        "misi1DugaanAwal": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Dugaan awal atau hipotesis Misi 1."
+        },
+        "misi2TabsVisited": {
+          "type": "array",
+          "description": "Daftar tab konsep Misi 2 yang telah dikunjungi."
+        },
+        "misi2Matching": {
+          "type": "object",
+          "description": "Peta jawaban klasifikasi konsep Misi 2."
+        },
+        "misi2MatchingChecked": {
+          "type": "boolean",
+          "description": "Penanda apakah klasifikasi Misi 2 sudah diperiksa."
+        },
+        "misi3VariabelBebas": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Variabel bebas percobaan Lab Maya Misi 3."
+        },
+        "misi3VariabelTerikat": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Variabel terikat percobaan Lab Maya Misi 3."
+        },
+        "misi3VariabelKontrol": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Variabel kontrol percobaan Lab Maya Misi 3."
+        },
+        "misi3Catatan": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Catatan pengamatan Lab Maya Misi 3."
+        },
+        "labTrials": {
+          "type": "array",
+          "description": "Daftar percobaan simulasi Lab Maya (maksimal 20 percobaan)."
+        },
+        "misi4Interpretasi": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Interpretasi grafik data Misi 4."
+        },
+        "misi5StrategiUtama": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Pilihan strategi utama solusi Misi 5."
+        },
+        "misi5Rancangan": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Uraian rancangan solusi Misi 5."
+        },
+        "misi5AlasanData": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Alasan berbasis data lab Misi 5."
+        },
+        "misi5Prediksi": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Prediksi dampak solusi Misi 5."
+        },
+        "misi6KesimpulanHipotesis": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Kesimpulan terhadap dugaan awal Misi 6."
+        },
+        "misi6SilsilahKeluarga": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Refleksi asal-usul dan nilai keluarga Misi 6."
+        },
+        "misi6RefleksiKeuangan": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Refleksi norma sosial dan literasi finansial Misi 6."
+        },
+        "misi7Answers": {
+          "type": "object",
+          "description": "Peta pilihan jawaban soal evaluasi Misi 7."
+        },
+        "misi7Submitted": {
+          "type": "boolean",
+          "description": "Penanda evaluasi Misi 7 telah diperiksa."
+        },
+        "quizScore": {
+          "type": "integer",
+          "description": "Skor akhir evaluasi (0 sampai 100)."
+        },
+        "quizCorrectCount": {
+          "type": "integer",
+          "description": "Jumlah jawaban benar evaluasi."
+        },
+        "quizTotal": {
+          "type": "integer",
+          "description": "Jumlah total soal evaluasi."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pertama kali siswa mengakses dan menyimpan identitas."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan progres atau tugas terakhir."
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "nama",
+        "kelas",
+        "absen",
+        "sekolah",
+        "tanggal",
+        "currentStep",
+        "maxUnlockedStep",
+        "status",
+        "points",
+        "earnedBadges",
+        "misi1Pertanyaan",
+        "misi1DugaanAwal",
+        "misi2TabsVisited",
+        "misi2Matching",
+        "misi2MatchingChecked",
+        "misi3VariabelBebas",
+        "misi3VariabelTerikat",
+        "misi3VariabelKontrol",
+        "misi3Catatan",
+        "labTrials",
+        "misi4Interpretasi",
+        "misi5StrategiUtama",
+        "misi5Rancangan",
+        "misi5AlasanData",
+        "misi5Prediksi",
+        "misi6KesimpulanHipotesis",
+        "misi6SilsilahKeluarga",
+        "misi6RefleksiKeuangan",
+        "misi7Answers",
+        "misi7Submitted",
+        "quizScore",
+        "quizCorrectCount",
+        "quizTotal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Daftar guru/admin tambahan yang berhak melihat rekap pengerjaan siswa.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Email guru terverifikasi."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["teacher"],
+          "description": "Peran pengguna guru."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pendaftaran admin."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/StudentSubmission" },
+      "description": "Menyimpan rekaman akses dan seluruh jawaban LKPD siswa."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar UID guru yang diizinkan mengakses rekap siswa."
+    }
+  }
+}

@@ -25,6 +25,7 @@ import { DataAnalysisCanvas } from './components/DataAnalysisCanvas';
 import { TeacherGuideModal } from './components/TeacherGuideModal';
 import { SchoolWalkHeroScene } from './components/SchoolWalkHeroScene';
 import { MissionTimelineMap } from './components/MissionTimelineMap';
+import { resetSessionId, saveStudentProgress } from './utils/submissionSync';
 
 const STORAGE_KEY = 'lkpd_ips7_karangharjo_v2_state';
 
@@ -104,6 +105,21 @@ export default function App() {
   const [lineChartDataUrl, setLineChartDataUrl] = useState<string | null>(null);
   const [quizHintsOpen, setQuizHintsOpen] = useState<{ [qId: string]: boolean }>({});
   const [pdfNotice, setPdfNotice] = useState<string>('');
+  const [anonymousDisabledNotice, setAnonymousDisabledNotice] = useState<boolean>(false);
+
+  const syncStateToFirebase = useCallback((targetState: LessonState) => {
+    void saveStudentProgress(targetState)
+      .then((res) => {
+        if (res.anonymousDisabled) {
+          setAnonymousDisabledNotice(true);
+        } else if (res.synced) {
+          setAnonymousDisabledNotice(false);
+        }
+      })
+      .catch((err) => {
+        console.error('Sinkronisasi Firebase tertunda:', err);
+      });
+  }, []);
 
   // Simpan otomatis ke localStorage (dibungkus try/catch)
   useEffect(() => {
@@ -120,18 +136,6 @@ export default function App() {
     },
     [muted]
   );
-
-  const awardBadgeAndPoints = useCallback((badgeId: string, pts: number) => {
-    setState((prev) => {
-      const alreadyHas = prev.earnedBadges.includes(badgeId);
-      if (alreadyHas) return prev;
-      return {
-        ...prev,
-        points: prev.points + pts,
-        earnedBadges: [...prev.earnedBadges, badgeId],
-      };
-    });
-  }, []);
 
   const validateStep = (step: number): string | null => {
     if (step === 0) {
@@ -214,19 +218,36 @@ export default function App() {
     setValidationMsg('');
 
     // Pemberian lencana & poin sesuai misi yang baru diselesaikan
-    if (state.currentStep === 1) awardBadgeAndPoints('b_mulai', 80);
-    if (state.currentStep === 2) awardBadgeAndPoints('b_konsep', 90);
-    if (state.currentStep === 3) awardBadgeAndPoints('b_lab', 110);
-    if (state.currentStep === 5 || state.currentStep === 6) {
-      if (state.currentStep === 6) awardBadgeAndPoints('b_solusi', 100);
+    let bonusPts = 0;
+    let newBadge: string | null = null;
+    if (state.currentStep === 1 && !state.earnedBadges.includes('b_mulai')) {
+      newBadge = 'b_mulai';
+      bonusPts = 80;
+    }
+    if (state.currentStep === 2 && !state.earnedBadges.includes('b_konsep')) {
+      newBadge = 'b_konsep';
+      bonusPts = 90;
+    }
+    if (state.currentStep === 3 && !state.earnedBadges.includes('b_lab')) {
+      newBadge = 'b_lab';
+      bonusPts = 110;
+    }
+    if (state.currentStep === 6 && !state.earnedBadges.includes('b_solusi')) {
+      newBadge = 'b_solusi';
+      bonusPts = 100;
     }
 
     const next = Math.min(8, state.currentStep + 1);
-    setState((prev) => ({
-      ...prev,
+    const nextState: LessonState = {
+      ...state,
       currentStep: next,
-      maxUnlockedStep: Math.max(prev.maxUnlockedStep, next),
-    }));
+      maxUnlockedStep: Math.max(state.maxUnlockedStep, next),
+      points: state.points + bonusPts,
+      earnedBadges: newBadge ? [...state.earnedBadges, newBadge] : state.earnedBadges,
+    };
+
+    setState(nextState);
+    syncStateToFirebase(nextState);
     triggerTone(next === 8 ? 'complete' : 'success');
     if (next === 8) launchConfetti();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -250,7 +271,11 @@ export default function App() {
     }
     setValidationMsg('');
     triggerTone('click');
-    setState((prev) => ({ ...prev, currentStep: stepId }));
+    const nextState: LessonState = { ...state, currentStep: stepId };
+    setState(nextState);
+    if (state.identity.nama.trim() && state.identity.absen.trim() && state.maxUnlockedStep >= 1) {
+      syncStateToFirebase(nextState);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -260,6 +285,7 @@ export default function App() {
     } catch {
       // Abaikan
     }
+    resetSessionId();
     setState(createInitialState());
     setValidationMsg('');
     setPdfNotice('');
@@ -279,12 +305,18 @@ export default function App() {
     }
     setValidationMsg('');
     const { score } = calculateQuizScore(state.misi7Answers);
-    setState((prev) => ({ ...prev, misi7Submitted: true }));
+    const hasMaster = state.earnedBadges.includes('b_master');
+    const bonusPts = hasMaster ? 0 : score >= 80 ? 120 : 70;
+    const nextState: LessonState = {
+      ...state,
+      misi7Submitted: true,
+      points: state.points + bonusPts,
+      earnedBadges: hasMaster ? state.earnedBadges : [...state.earnedBadges, 'b_master'],
+    };
+    setState(nextState);
+    syncStateToFirebase(nextState);
     if (score >= 80) {
-      awardBadgeAndPoints('b_master', 120);
       launchConfetti();
-    } else {
-      awardBadgeAndPoints('b_master', 70);
     }
     triggerTone('success');
   };
@@ -496,6 +528,15 @@ export default function App() {
               <p className="font-semibold">Lengkapi Terlebih Dahulu</p>
               <p>{validationMsg}</p>
             </div>
+          </div>
+        )}
+
+        {anonymousDisabledNotice && (
+          <div
+            role="status"
+            className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs sm:text-sm text-amber-950"
+          >
+            <strong>Info Guru/Admin:</strong> Penyimpanan lokal aktif, tetapi <strong>Anonymous Sign-in</strong> belum diaktifkan di Firebase Console (<em>Authentication → Sign-in method → Anonymous → Enable</em>) sehingga data belum terkirim ke cloud.
           </div>
         )}
 
@@ -744,17 +785,28 @@ export default function App() {
             variabelTerikat={state.misi3VariabelTerikat}
             variabelKontrol={state.misi3VariabelKontrol}
             catatan={state.misi3Catatan}
-            onAddTrial={(trial: LabTrial) =>
-              setState((prev) => ({ ...prev, labTrials: [...prev.labTrials, trial] }))
-            }
-            onRemoveTrial={(id: string) =>
-              setState((prev) => ({
-                ...prev,
-                labTrials: prev.labTrials
+            onAddTrial={(trial: LabTrial) => {
+              const nextState: LessonState = {
+                ...state,
+                labTrials: [...state.labTrials, trial],
+              };
+              setState(nextState);
+              if (state.identity.nama.trim() && state.identity.absen.trim()) {
+                syncStateToFirebase(nextState);
+              }
+            }}
+            onRemoveTrial={(id: string) => {
+              const nextState: LessonState = {
+                ...state,
+                labTrials: state.labTrials
                   .filter((t) => t.id !== id)
                   .map((t, idx) => ({ ...t, percobaanKe: idx + 1 })),
-              }))
-            }
+              };
+              setState(nextState);
+              if (state.identity.nama.trim() && state.identity.absen.trim()) {
+                syncStateToFirebase(nextState);
+              }
+            }}
             onUpdateField={(field, val) => {
               const mapKey = {
                 variabelBebas: 'misi3VariabelBebas',
@@ -1058,16 +1110,22 @@ export default function App() {
                       {quizSummary.score} / 100 ({quizSummary.correctCount} dari {quizSummary.total} benar)
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerTone('click');
-                      setState((prev) => ({ ...prev, misi7Submitted: false }));
-                    }}
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 min-h-[40px]"
-                  >
-                    Ulangi Jawaban Evaluasi
-                  </button>
+                  {state.maxUnlockedStep < 8 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerTone('click');
+                        setState((prev) => ({ ...prev, misi7Submitted: false }));
+                      }}
+                      className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 min-h-[40px]"
+                    >
+                      Ulangi Jawaban Evaluasi
+                    </button>
+                  ) : (
+                    <span className="text-xs font-medium text-emerald-800">
+                      Evaluasi sudah dikunci karena LKPD telah selesai dikumpulkan.
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -1251,7 +1309,7 @@ export default function App() {
           <div className="text-slate-600 space-y-1 shrink-0">
             <p className="font-semibold text-slate-800">{LESSON_CONFIG.identitas.sekolahDefault}</p>
             <p>Pengembang: Ahmad Baidawi-SMP AL FALAH-Silo</p>
-            <p>Media Pembelajaran Inkuiri IPS Kelas 7 · Tanpa Backend (Simpan Otomatis Lokal)</p>
+            <p>Media Pembelajaran Inkuiri IPS Kelas 7 · Simpan Otomatis Lokal &amp; Cloud Firebase</p>
           </div>
         </div>
       </footer>
