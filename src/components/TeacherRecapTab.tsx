@@ -6,8 +6,10 @@ import {
   User,
 } from 'firebase/auth';
 import {
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Download,
   Eye,
   LogIn,
@@ -18,6 +20,7 @@ import {
   Users,
 } from 'lucide-react';
 import { ADMIN_EMAIL, auth, googleProvider } from '../firebase';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { LESSON_CONFIG } from '../config/lessonConfig';
 import {
   deleteSubmissionByAdmin,
@@ -44,6 +47,8 @@ export const TeacherRecapTab: React.FC = () => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string>('');
+  const [authErrorCode, setAuthErrorCode] = useState<string>('');
+  const [copiedDomain, setCopiedDomain] = useState<boolean>(false);
   const [records, setRecords] = useState<StudentSubmissionRecord[]>([]);
   const [loadingData, setLoadingData] = useState<boolean>(false);
   const [filterKelas, setFilterKelas] = useState<string>('ALL');
@@ -79,16 +84,42 @@ export const TeacherRecapTab: React.FC = () => {
 
   const handleTeacherLogin = async () => {
     setAuthError('');
+    setAuthErrorCode('');
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
-      setAuthError(msg);
+      const code = (err as { code?: string })?.code || '';
+      setAuthErrorCode(code);
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `Domain "${window.location.hostname}" belum didaftarkan di Authorized domains Firebase Console.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'Pop-up login Google diblokir oleh browser. Izinkan pop-up untuk situs ini lalu coba lagi.'
+        );
+      } else if (code === 'auth/popup-closed-by-user') {
+        setAuthError('Jendela login Google ditutup sebelum selesai.');
+      } else {
+        const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
+        setAuthError(msg);
+      }
+    }
+  };
+
+  const handleCopyHostname = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.hostname);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      // Abaikan jika clipboard dibatasi
     }
   };
 
   const handleTeacherLogout = async () => {
     setAuthError('');
+    setAuthErrorCode('');
     await signOut(auth);
     setSelectedRecord(null);
   };
@@ -211,7 +242,38 @@ export const TeacherRecapTab: React.FC = () => {
           </p>
         </div>
         {authError && (
-          <p className="text-xs text-rose-700 font-medium">{authError}</p>
+          <div className="mx-auto max-w-lg rounded-xl border border-rose-200 bg-rose-50 p-4 text-left text-xs sm:text-sm text-rose-950 space-y-2.5">
+            <p className="font-semibold text-rose-800">{authError}</p>
+            {authErrorCode === 'auth/unauthorized-domain' && (
+              <div className="space-y-2 text-xs text-slate-700">
+                <p>
+                  Salin domain berikut lalu tambahkan ke <strong>Firebase Console → Proyek {firebaseConfig.projectId} → Authentication → Settings → Authorized domains → Add domain</strong>:
+                </p>
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2">
+                  <code className="font-mono-data text-slate-900 truncate">
+                    {window.location.hostname}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopyHostname}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 shrink-0"
+                  >
+                    {copiedDomain ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                        <span>Tersalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Salin Domain</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         )}
         <button
           type="button"
